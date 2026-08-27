@@ -6,8 +6,8 @@
 // @author       Brodie
 // @homepageURL  https://github.com/brodieve/utilities
 // @supportURL   https://github.com/brodieve/utilities/issues
-// @downloadURL  https://raw.githubusercontent.com/brodieve/utilities/main/tampermonkey/xcancel-redirect.user.js
-// @updateURL    https://raw.githubusercontent.com/brodieve/utilities/main/tampermonkey/xcancel-redirect.user.js
+// @downloadURL  https://raw.githubusercontent.com/brodieve/utilities/main/tampermonkey/twitter-redirect.user.js
+// @updateURL    https://raw.githubusercontent.com/brodieve/utilities/main/tampermonkey/twitter-redirect.user.js
 // @icon         https://x.tmts.ca/favicon.ico
 // @match        https://x.com/*
 // @match        https://twitter.com/*
