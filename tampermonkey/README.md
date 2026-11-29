@@ -29,22 +29,3 @@ Bump `@version` with every change, or Tampermonkey won't pick it up.
 
 Email bodies (`.a3s`) are deliberately kept on a light "paper" card in dark mode.
 Sender HTML hard-codes colours, and recolouring it makes a lot of mail unreadable.
-
-### Security policy
-
-This script can see everything in Gmail, so anyone who can merge to `main` can
-read your mail. `scripts/check-userscripts.sh` runs in CI (`userscripts`
-workflow) and fails the build if the script:
-
-- adds `@require`, `@resource`, `@connect`, `@include`, or uses `@grant none`
-  (page context instead of Tampermonkey's sandbox)
-- requests any grant beyond `GM_addStyle`, `GM_getValue`, `GM_setValue`,
-  `GM_registerMenuCommand`
-- widens `@match` past `https://mail.google.com/*`, or points
-  `@updateURL`/`@downloadURL` anywhere but this file on `main`
-- uses network, eval, HTML-sink or page-reading APIs (`fetch`, `eval`,
-  `innerHTML`, `textContent`, `querySelector`, `postMessage`, …)
-- puts `url()`, `@import`, `image-set()` or `@font-face` in the CSS, because
-  attribute selectors plus `url()` can leak page content without any JavaScript
-
-Run it locally with `scripts/check-userscripts.sh`.
