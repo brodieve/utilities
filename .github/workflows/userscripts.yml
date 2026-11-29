@@ -1,0 +1,29 @@
+name: userscripts
+
+on:
+  push:
+    paths:
+      - 'tampermonkey/**'
+      - 'scripts/check-userscripts.sh'
+      - '.github/workflows/userscripts.yml'
+  pull_request:
+    paths:
+      - 'tampermonkey/**'
+      - 'scripts/check-userscripts.sh'
+      - '.github/workflows/userscripts.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  policy:
+    name: sensitive-origin policy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Check userscripts on sensitive origins
+        run: scripts/check-userscripts.sh
