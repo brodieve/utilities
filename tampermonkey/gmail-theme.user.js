@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gmail theme
 // @namespace    https://github.com/brodieve/utilities
-// @version      1.3.4
+// @version      1.4.0
 // @description  CSS-only theme for Gmail cool blue-grey neutrals, blue accent, auto light/dark.
 // @author       Brodie
 // @homepageURL  https://github.com/brodieve/utilities
@@ -10,8 +10,8 @@
 // @updateURL    https://raw.githubusercontent.com/brodieve/utilities/main/tampermonkey/gmail-theme.user.js
 // @icon         https://ssl.gstatic.com/ui/v1/icons/mail/rfr/gmail.ico
 // @match        https://mail.google.com/*
+// @match        https://docs.google.com/picker/*
 // @run-at       document-start
-// @noframes
 // @grant        GM_addStyle
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -23,6 +23,14 @@
 
 (function () {
     'use strict';
+
+    // Gmail opens the To/Cc/Bcc "Select contacts" picker as a docs.google.com
+    // iframe, which Gmail's own styles can't reach, so the script also runs
+    // there. Everything else stays as before: Gmail's top-level page only (its
+    // internal frames are left alone), and only pickers that Gmail opened.
+    const isPicker = location.hostname === 'docs.google.com';
+    if (!isPicker && window.top !== window.self) return;
+    if (isPicker && !/^https:\/\/mail\.google\.com\//.test(document.referrer)) return;
 
     // ---------- settings (stored by Tampermonkey, not in Gmail's localStorage) ----------
     const MODES = ['auto', 'light', 'dark'];
@@ -44,19 +52,19 @@
         return !!root;
     };
 
-    GM_registerMenuCommand('Gmail theme: cycle auto / light / dark', () => {
+    if (!isPicker) GM_registerMenuCommand('Gmail theme: cycle auto / light / dark', () => {
         mode = MODES[(MODES.indexOf(mode) + 1) % MODES.length];
         GM_setValue('mode', mode);
         applyMode();
     });
 
-    GM_registerMenuCommand('Gmail theme: toggle dark / paper email bodies', () => {
+    if (!isPicker) GM_registerMenuCommand('Gmail theme: toggle dark / paper email bodies', () => {
         body = BODIES[(BODIES.indexOf(body) + 1) % BODIES.length];
         GM_setValue('body', body);
         applyMode();
     });
 
-    const css = `
+    const palette = `
 /* ======================================================================
    Palette. Edit these and nothing else for most changes.
    ====================================================================== */
@@ -68,6 +76,7 @@
     --gt-selected:      #dfe9fd;
     --gt-border:        #dde2ea;
     --gt-text:          #111827;
+    --gt-text-rgb:      17, 24, 39;         /* --gt-text as r, g, b, for rgba() */
     --gt-text-2:        #374151;
     --gt-muted:         #6b7280;
     --gt-accent:        #2563eb;
@@ -88,6 +97,7 @@
     --gt-selected:      #1b2c4d;
     --gt-border:        #2b3240;
     --gt-text:          #f1f4f9;
+    --gt-text-rgb:      241, 244, 249;
     --gt-text-2:        #c5cbd6;
     --gt-muted:         #8a93a3;
     --gt-accent:        #6aa3ff;
@@ -106,6 +116,7 @@
         --gt-selected:      #1b2c4d;
         --gt-border:        #2b3240;
         --gt-text:          #f1f4f9;
+        --gt-text-rgb:      241, 244, 249;
         --gt-text-2:        #c5cbd6;
         --gt-muted:         #8a93a3;
         --gt-accent:        #6aa3ff;
@@ -116,12 +127,11 @@
     }
 }
 
-/* ======================================================================
-   Layer 1: remap Gmail's Material 3 tokens. Gmail's class names are
-   minified and churn; these token names are far more stable, so most of
-   the UI follows the palette even when the selectors below go stale.
-   ====================================================================== */
-html, body, [role="main"], [role="navigation"], [role="banner"], [role="dialog"] {
+`;
+
+    // Material 3 colour tokens mapped to the palette. Gmail and the contact
+    // picker both read these, so they're shared.
+    const tokens = `
     --gm3-sys-color-background:                var(--gt-bg) !important;
     --gm3-sys-color-surface:                   var(--gt-surface) !important;
     --gm3-sys-color-surface-bright:            var(--gt-surface) !important;
@@ -142,7 +152,15 @@ html, body, [role="main"], [role="navigation"], [role="banner"], [role="dialog"]
     --gm3-sys-color-on-secondary-container:    var(--gt-text) !important;
     --gm3-sys-color-outline:                   var(--gt-border) !important;
     --gm3-sys-color-outline-variant:           var(--gt-border) !important;
-}
+`;
+
+    const css = palette + `
+/* ======================================================================
+   Layer 1: remap Gmail's Material 3 tokens. Gmail's class names are
+   minified and churn; these token names are far more stable, so most of
+   the UI follows the palette even when the selectors below go stale.
+   ====================================================================== */
+html, body, [role="main"], [role="navigation"], [role="banner"], [role="dialog"] {${tokens}}
 
 /* ======================================================================
    Layer 2: direct styling. ARIA roles first (stable), then Gmail's
@@ -386,14 +404,36 @@ tr.zA .T-KT.T-KT-Jp::before { color: var(--gt-accent) !important; }
 .amn .ams:hover, .bkH:hover, .bkG:hover { background: var(--gt-hover) !important; }
 
 /* ---------- compose window ---------- */
-[role="dialog"] .aDh, .nH.Hd .aYF, .AD {
+.nH.Hd, [role="dialog"] .aDh, .AD {
     background: var(--gt-raised) !important;
     color: var(--gt-text) !important;
 }
-.nH.Hd .aYF, .nH.Hd .l.o .aDg { background: var(--gt-hover) !important; } /* title bar */
+/* Like the reading pane, Gmail paints white on a stack of nested tables and
+   cells inside compose (.aoI, .I5, .GP, .An, ...). Clear them all so the
+   dialog's colour shows through; :where() keeps this at zero specificity,
+   so the Send button, arrows, menus and chips keep their own rules. Text
+   gets the same treatment, so nothing is left in Gmail's hard-coded greys. */
+:where(.nH.Hd :is(div, table, tbody, tr, td, form, h2, span)
+    :not([style*="background"], [role="menu"], [role="menu"] *, .afA, .afA *)) {
+    background-color: transparent !important;
+}
+:where(.nH.Hd :not([style*="color"], [role="menu"] *, .afA *)) {
+    color: var(--gt-text) !important;
+}
+.nH.Hd .Hy { background: var(--gt-hover) !important; }              /* title bar */
+.nH.Hd .gO, .nH.Hd .aB { color: var(--gt-muted) !important; }        /* From/To labels, Cc/Bcc */
+.nH.Hd .aoH, .nH.Hd .aoH path { fill: var(--gt-text-2) !important; } /* title bar icons */
 .nH.Hd input, .nH.Hd .Am, .nH.Hd .aoT {
     background: transparent !important;
     color: var(--gt-text) !important;
+}
+.nH.Hd .aoT::placeholder { color: var(--gt-muted) !important; }
+.nH.Hd .aoD, .nH.Hd .wO, .nH.Hd .fX { border-color: var(--gt-border) !important; }
+/* Bottom toolbar (attach, link, emoji, trash, formatting) is dark glyph
+   sprites; lift them in dark mode like the other icons. */
+:root[data-gt-mode="dark"] .nH.Hd :is(.aaA, .og, .dv) { filter: invert(0.85) !important; }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-gt-mode="light"]) .nH.Hd :is(.aaA, .og, .dv) { filter: invert(0.85) !important; }
 }
 .T-I.J-J5-Ji.aoO {                                                 /* Send */
     background: var(--gt-accent) !important;
@@ -466,7 +506,7 @@ input.agP::placeholder, .aIa { color: var(--gt-muted) !important; }
    painted as a background, so they can't be recoloured directly. Use the same
    PNG as a mask over an accent fill: same shape and size, our colour. Clear
    the icon-invert filter above, which would otherwise turn blue into orange. */
-.ajz, .G-asx {
+.ajz, .G-asx, .nH.Hd .az2 .J-JN-M-I-JG {
     background: var(--gt-accent) !important;
     -webkit-mask: url("https://www.gstatic.com/images/icons/material/system_gm/2x/arrow_drop_down_black_20dp.png") center / 20px no-repeat !important;
     mask: url("https://www.gstatic.com/images/icons/material/system_gm/2x/arrow_drop_down_black_20dp.png") center / 20px no-repeat !important;
@@ -474,13 +514,36 @@ input.agP::placeholder, .aIa { color: var(--gt-muted) !important; }
     opacity: 1 !important;
 }
 
+/* The arrow on Send's "more send options" half sits on an accent button. */
+.T-I.hG .G-asx { background: var(--gt-on-accent) !important; }
+
 /* ---------- scrollbars ---------- */
+* { scrollbar-color: var(--gt-border) transparent; }
+`;
+
+    // The contact picker is plain Material 3: its colours all come from the
+    // tokens, which it sets on <body> and on some inner containers, so map them
+    // on every element. Search-match highlights are a fixed yellow; keep their
+    // text dark so they stay readable in dark mode.
+    const pickerCss = palette + `
+html, body, body * {${tokens}
+    --gm3-sys-color-secondary:                 var(--gt-accent) !important;
+    --gm3-sys-color-on-surface-rgb:            var(--gt-text-rgb) !important;   /* disabled text, overlays */
+    /* The picker is one raised panel; its search pill is the next level up. */
+    --gm3-sys-color-background:                var(--gt-raised) !important;
+    --gm3-sys-color-surface:                   var(--gt-raised) !important;
+    --gm3-sys-color-surface-container:         var(--gt-raised) !important;
+    --gm3-sys-color-surface-container-high:    var(--gt-raised) !important;
+}
+html, body { background: var(--gt-raised) !important; color: var(--gt-text) !important; }
+.azC3yf > span, .ppVFZc > span { color: #1f1f1f !important; }
+.fjSJOb svg { fill: var(--gt-muted) !important; }                    /* search icon */
 * { scrollbar-color: var(--gt-border) transparent; }
 `;
 
     // GM_addStyle is fine at document-start: Tampermonkey queues the sheet until
     // the document has somewhere to put it.
-    GM_addStyle(css);
+    GM_addStyle(isPicker ? pickerCss : css);
 
     // <html> may not exist yet at document-start; set the mode attribute as soon as it does.
     if (!applyMode()) {
