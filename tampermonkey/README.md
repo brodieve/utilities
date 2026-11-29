@@ -6,7 +6,7 @@ it installed on Tampermonkey's next update check.
 
 ## gmail-theme.user.js
 
-Restyles Gmail in Claude's palette (warm neutrals, clay accent). Light and dark
+Restyles Gmail with cool blue-grey neutrals and a blue accent. Light and dark
 follow the OS by default.
 
 **Install:** open
