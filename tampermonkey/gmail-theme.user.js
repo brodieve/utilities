@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gmail theme
 // @namespace    https://github.com/brodieve/utilities
-// @version      1.3.4
+// @version      1.3.5
 // @description  CSS-only theme for Gmail cool blue-grey neutrals, blue accent, auto light/dark.
 // @author       Brodie
 // @homepageURL  https://github.com/brodieve/utilities
@@ -386,14 +386,36 @@ tr.zA .T-KT.T-KT-Jp::before { color: var(--gt-accent) !important; }
 .amn .ams:hover, .bkH:hover, .bkG:hover { background: var(--gt-hover) !important; }
 
 /* ---------- compose window ---------- */
-[role="dialog"] .aDh, .nH.Hd .aYF, .AD {
+.nH.Hd, [role="dialog"] .aDh, .AD {
     background: var(--gt-raised) !important;
     color: var(--gt-text) !important;
 }
-.nH.Hd .aYF, .nH.Hd .l.o .aDg { background: var(--gt-hover) !important; } /* title bar */
+/* Like the reading pane, Gmail paints white on a stack of nested tables and
+   cells inside compose (.aoI, .I5, .GP, .An, ...). Clear them all so the
+   dialog's colour shows through; :where() keeps this at zero specificity,
+   so the Send button, arrows, menus and chips keep their own rules. Text
+   gets the same treatment, so nothing is left in Gmail's hard-coded greys. */
+:where(.nH.Hd :is(div, table, tbody, tr, td, form, h2, span)
+    :not([style*="background"], [role="menu"], [role="menu"] *, .afA, .afA *)) {
+    background-color: transparent !important;
+}
+:where(.nH.Hd :not([style*="color"], [role="menu"] *, .afA *)) {
+    color: var(--gt-text) !important;
+}
+.nH.Hd .Hy { background: var(--gt-hover) !important; }              /* title bar */
+.nH.Hd .gO, .nH.Hd .aB { color: var(--gt-muted) !important; }        /* From/To labels, Cc/Bcc */
+.nH.Hd .aoH, .nH.Hd .aoH path { fill: var(--gt-text-2) !important; } /* title bar icons */
 .nH.Hd input, .nH.Hd .Am, .nH.Hd .aoT {
     background: transparent !important;
     color: var(--gt-text) !important;
+}
+.nH.Hd .aoT::placeholder { color: var(--gt-muted) !important; }
+.nH.Hd .aoD, .nH.Hd .wO, .nH.Hd .fX { border-color: var(--gt-border) !important; }
+/* Bottom toolbar (attach, link, emoji, trash, formatting) is dark glyph
+   sprites; lift them in dark mode like the other icons. */
+:root[data-gt-mode="dark"] .nH.Hd :is(.aaA, .og, .dv) { filter: invert(0.85) !important; }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-gt-mode="light"]) .nH.Hd :is(.aaA, .og, .dv) { filter: invert(0.85) !important; }
 }
 .T-I.J-J5-Ji.aoO {                                                 /* Send */
     background: var(--gt-accent) !important;
@@ -466,13 +488,16 @@ input.agP::placeholder, .aIa { color: var(--gt-muted) !important; }
    painted as a background, so they can't be recoloured directly. Use the same
    PNG as a mask over an accent fill: same shape and size, our colour. Clear
    the icon-invert filter above, which would otherwise turn blue into orange. */
-.ajz, .G-asx {
+.ajz, .G-asx, .nH.Hd .az2 .J-JN-M-I-JG {
     background: var(--gt-accent) !important;
     -webkit-mask: url("https://www.gstatic.com/images/icons/material/system_gm/2x/arrow_drop_down_black_20dp.png") center / 20px no-repeat !important;
     mask: url("https://www.gstatic.com/images/icons/material/system_gm/2x/arrow_drop_down_black_20dp.png") center / 20px no-repeat !important;
     filter: none !important;
     opacity: 1 !important;
 }
+
+/* The arrow on Send's "more send options" half sits on an accent button. */
+.T-I.hG .G-asx { background: var(--gt-on-accent) !important; }
 
 /* ---------- scrollbars ---------- */
 * { scrollbar-color: var(--gt-border) transparent; }

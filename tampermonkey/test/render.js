@@ -88,7 +88,8 @@ function lowContrast() {
 
 (async () => {
     fs.mkdirSync(outDir, { recursive: true });
-    const browser = await chromium.launch();
+    // Chromium ignores HTTPS_PROXY; pass it explicitly where one is set.
+    const browser = await chromium.launch(process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {});
     let failed = false;
     for (const m of MODES) {
         const ctx = await browser.newContext({
@@ -98,9 +99,19 @@ function lowContrast() {
             deviceScaleFactor: 1,
         });
         const page = await ctx.newPage();
-        // Public icon/image CDN only (star, nav icons, logos); everything else blocked.
-        await page.route(/^(https?|wss?):/, (r) =>
-            /^https:\/\/([a-z0-9-]+\.)?gstatic\.com\//.test(r.request().url()) ? r.continue() : r.abort());
+        // Public icon/image CDN only (star, nav icons, logos); everything else
+        // blocked. gstatic only allows CORS from mail.google.com, and CSS masks
+        // (the recoloured arrows) are CORS fetches that would fail from file://,
+        // so fetch here and allow any origin.
+        await page.route(/^(https?|wss?):/, async (r) => {
+            if (!/^https:\/\/([a-z0-9-]+\.)?gstatic\.com\//.test(r.request().url())) return r.abort();
+            try {
+                const res = await r.fetch();
+                await r.fulfill({ response: res, headers: { ...res.headers(), 'access-control-allow-origin': '*' } });
+            } catch {
+                await r.abort();
+            }
+        });
         await page.goto('file://' + path.resolve(snapshot), { waitUntil: 'domcontentloaded', timeout: 60000 });
         await page.waitForLoadState('load', { timeout: 10000 }).catch(() => {});
         await page.evaluate(({ mode, body }) => {
@@ -114,6 +125,7 @@ function lowContrast() {
             st.textContent = text + '\n*, *::before, *::after { transition: none !important; animation: none !important; }';
             document.head.appendChild(st);
         }, css);
+        await page.waitForTimeout(2000); // let icons/masks load
         const file = path.join(outDir, `${m.name}.png`);
         await page.screenshot({ path: file });
         const low = await page.evaluate(lowContrast);
