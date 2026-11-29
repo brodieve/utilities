@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gmail theme
 // @namespace    https://github.com/brodieve/utilities
-// @version      1.4.0
+// @version      1.4.1
 // @description  CSS-only theme for Gmail cool blue-grey neutrals, blue accent, auto light/dark.
 // @author       Brodie
 // @homepageURL  https://github.com/brodieve/utilities
@@ -245,6 +245,10 @@ form[role="search"] svg, form[role="search"] svg path:not([fill="none"]) {
     background: transparent !important;
     border-color: var(--gt-border) !important;
 }
+/* Once the list scrolls, Gmail pins its toolbar and paints a white layer
+   behind it (.aeI .wZkTXb .D::after). It must stay opaque so rows scroll
+   underneath, so give it the list's surface colour instead. */
+.aeI .wZkTXb .D, .aeI .wZkTXb .D::after { background-color: var(--gt-surface) !important; }
 
 /* Inbox tabs (Primary / Promotions / ...) */
 [role="tab"], .aKz { color: var(--gt-muted) !important; }
