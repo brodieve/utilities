@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gmail theme
 // @namespace    https://github.com/brodieve/utilities
-// @version      1.1.0
+// @version      1.2.0
 // @description  CSS-only theme for Gmail cool blue-grey neutrals, blue accent, auto light/dark.
 // @author       Brodie
 // @homepageURL  https://github.com/brodieve/utilities
@@ -146,6 +146,15 @@ html, body {
 ::selection { background: var(--gt-accent-soft) !important; }
 
 /* ---------- header + search ---------- */
+/* The "Gmail" wordmark is an image with dark grey text; use Google's dark variant. */
+:root[data-gt-mode="dark"] img[src*="logo_gmail_lockup_default"] {
+    content: url("https://ssl.gstatic.com/ui/v1/icons/mail/rfr/logo_gmail_lockup_dark_2x_r5.png") !important;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-gt-mode="light"]) img[src*="logo_gmail_lockup_default"] {
+        content: url("https://ssl.gstatic.com/ui/v1/icons/mail/rfr/logo_gmail_lockup_dark_2x_r5.png") !important;
+    }
+}
 header[role="banner"], [role="banner"] {
     background: var(--gt-bg) !important;
 }
@@ -166,6 +175,7 @@ form[role="search"] input { color: var(--gt-text) !important; }
 [role="navigation"], .aeN {
     background: transparent !important;
 }
+.aeN, .aeN * { color: var(--gt-text-2) !important; }
 [role="navigation"] a, .aeN .nU, .aeN .bsU { color: var(--gt-text-2) !important; }
 .aeN .TO:hover, .aeN .aim:hover .TO { background: var(--gt-hover) !important; }
 .aeN .TO.nZ, .aeN .ain .TO {
@@ -241,6 +251,19 @@ tr.zA .T-KT.T-KT-Jp::before { color: var(--gt-accent) !important; }
 .adn, .h7, .kv, .gs { background: transparent !important; }
 .kv:hover, .kQ:hover { background: var(--gt-hover) !important; }  /* collapsed msgs */
 .Bk .G3 { border-color: var(--gt-border) !important; }
+
+/* Gmail paints white on a stack of nested containers in the main column and
+   reading pane (.iY, .G3, .Bk, .h7, ...). Rather than chase each minified
+   class, clear backgrounds on every container there so our surface shows
+   through. :where() gives this zero specificity, so any targeted rule in this
+   sheet (row states, hovers, buttons) still wins. Left alone: the email body,
+   anything with an inline background (label chips, sender colours), and
+   menus/tooltips/dialogs, which have their own rules. */
+:where(:is([role="main"], .bkK, .iY) :is(div, table, h2, h3)
+    :not(.a3s, .a3s *, [style*="background"], [role="menu"], [role="menu"] *,
+         [role="tooltip"], [role="tooltip"] *, [role="dialog"], [role="dialog"] *)) {
+    background-color: transparent !important;
+}
 
 /* Email bodies are arbitrary sender HTML with hard-coded light-mode colours.
    Recolouring them breaks a lot of mail, so in dark mode they sit on a light
