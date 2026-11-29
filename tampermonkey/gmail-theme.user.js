@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gmail theme
 // @namespace    https://github.com/brodieve/utilities
-// @version      1.2.0
+// @version      1.3.0
 // @description  CSS-only theme for Gmail cool blue-grey neutrals, blue accent, auto light/dark.
 // @author       Brodie
 // @homepageURL  https://github.com/brodieve/utilities
@@ -29,15 +29,30 @@
     let mode = GM_getValue('mode', 'auto');
     if (!MODES.includes(mode)) mode = 'auto';
 
+    // How email bodies look in dark mode: 'dark' inverts them, 'paper' keeps
+    // them on a light card exactly as the sender wrote them.
+    const BODIES = ['dark', 'paper'];
+    let body = GM_getValue('body', 'dark');
+    if (!BODIES.includes(body)) body = 'dark';
+
     const applyMode = () => {
         const root = document.documentElement;
-        if (root) root.setAttribute('data-gt-mode', mode);
+        if (root) {
+            root.setAttribute('data-gt-mode', mode);
+            root.setAttribute('data-gt-body', body);
+        }
         return !!root;
     };
 
     GM_registerMenuCommand('Gmail theme: cycle auto / light / dark', () => {
         mode = MODES[(MODES.indexOf(mode) + 1) % MODES.length];
         GM_setValue('mode', mode);
+        applyMode();
+    });
+
+    GM_registerMenuCommand('Gmail theme: toggle dark / paper email bodies', () => {
+        body = BODIES[(BODIES.indexOf(body) + 1) % BODIES.length];
+        GM_setValue('body', body);
         applyMode();
     });
 
@@ -265,9 +280,35 @@ tr.zA .T-KT.T-KT-Jp::before { color: var(--gt-accent) !important; }
     background-color: transparent !important;
 }
 
+/* Dark mode: Gmail hard-codes dark greys and dark blues on the chrome around
+   messages (calendar cards, "One attachment", "Scanned by Gmail", attachment
+   chips), which vanish once the white behind them is gone. Give everything
+   in the main column readable text, links the accent. Wrapped in :where() so
+   it has zero specificity: every targeted colour rule in this sheet still
+   wins. Same exclusions as the background reset above, plus inline colours. */
+:where(:root[data-gt-mode="dark"] :is([role="main"], .bkK, .iY)
+    :not(.a3s, .a3s *, [style*="color"], [role="menu"], [role="menu"] *,
+         [role="tooltip"], [role="tooltip"] *, [role="dialog"], [role="dialog"] *)) {
+    color: var(--gt-text-2) !important;
+}
+:where(:root[data-gt-mode="dark"] :is([role="main"], .bkK, .iY)
+    :is(a, [role="link"]):not(.a3s *, [style*="color"])) {
+    color: var(--gt-accent) !important;
+}
+@media (prefers-color-scheme: dark) {
+    :where(:root:not([data-gt-mode="light"]) :is([role="main"], .bkK, .iY)
+        :not(.a3s, .a3s *, [style*="color"], [role="menu"], [role="menu"] *,
+             [role="tooltip"], [role="tooltip"] *, [role="dialog"], [role="dialog"] *)) {
+        color: var(--gt-text-2) !important;
+    }
+    :where(:root:not([data-gt-mode="light"]) :is([role="main"], .bkK, .iY)
+        :is(a, [role="link"]):not(.a3s *, [style*="color"])) {
+        color: var(--gt-accent) !important;
+    }
+}
+
 /* Email bodies are arbitrary sender HTML with hard-coded light-mode colours.
-   Recolouring them breaks a lot of mail, so in dark mode they sit on a light
-   "paper" card instead of being inverted. */
+   Base style: a light "paper" card, the sender's HTML untouched. */
 .a3s {
     background: var(--gt-paper) !important;
     color: #1f1e1d !important;
@@ -275,6 +316,31 @@ tr.zA .T-KT.T-KT-Jp::before { color: var(--gt-accent) !important; }
     padding: 16px !important;
 }
 .a3s a { color: #1d4ed8 !important; }
+
+/* Dark bodies (default; Tampermonkey menu toggles back to paper): invert the
+   whole body and rotate hues back, the way Dark Reader and mobile mail apps
+   do. White becomes dark, dark text becomes light, brand colours keep roughly
+   their hue. Images, video and background images get the same filter again,
+   which cancels it so photos and logos look normal. The paper colour is
+   chosen so that, once inverted, it lands near --gt-surface. */
+:root[data-gt-mode="dark"][data-gt-body="dark"] .a3s {
+    background: #dde1e9 !important;
+    filter: invert(1) hue-rotate(180deg) !important;
+}
+:root[data-gt-mode="dark"][data-gt-body="dark"] .a3s :is(img, video, picture, canvas, iframe,
+    [style*="background-image"], [background]):not([style*="background-image"] *, [background] *) {
+    filter: invert(1) hue-rotate(180deg) !important;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-gt-mode="light"])[data-gt-body="dark"] .a3s {
+        background: #dde1e9 !important;
+        filter: invert(1) hue-rotate(180deg) !important;
+    }
+    :root:not([data-gt-mode="light"])[data-gt-body="dark"] .a3s :is(img, video, picture, canvas, iframe,
+        [style*="background-image"], [background]):not([style*="background-image"] *, [background] *) {
+        filter: invert(1) hue-rotate(180deg) !important;
+    }
+}
 
 /* Quick reply / reply box */
 .amn, .ip.adB, .ip.iq { background: transparent !important; }
@@ -319,14 +385,18 @@ tr.zA .T-KT.T-KT-Jp::before { color: var(--gt-accent) !important; }
 .bAw, .brC-aT5-aOt-Jw, .bse-bvF-I { background: var(--gt-bg) !important; }
 
 /* ---------- icons ---------- */
-/* Gmail's monochrome icons are dark glyphs on light. In dark mode lift them. */
+/* Gmail's monochrome icons are dark glyphs on light. In dark mode lift them.
+   .T-KT is the star (list rows and message header); .T-KT-Jp is a starred
+   star, which is already yellow and left alone. */
 :root[data-gt-mode="dark"] .asa, :root[data-gt-mode="dark"] .T-I-J3,
-:root[data-gt-mode="dark"] .aeN .qj, :root[data-gt-mode="dark"] .aio .qj {
+:root[data-gt-mode="dark"] .aeN .qj, :root[data-gt-mode="dark"] .aio .qj,
+:root[data-gt-mode="dark"] .T-KT:not(.T-KT-Jp) {
     filter: invert(0.85) !important;
 }
 @media (prefers-color-scheme: dark) {
     :root:not([data-gt-mode="light"]) .asa, :root:not([data-gt-mode="light"]) .T-I-J3,
-    :root:not([data-gt-mode="light"]) .aeN .qj, :root:not([data-gt-mode="light"]) .aio .qj {
+    :root:not([data-gt-mode="light"]) .aeN .qj, :root:not([data-gt-mode="light"]) .aio .qj,
+    :root:not([data-gt-mode="light"]) .T-KT:not(.T-KT-Jp) {
         filter: invert(0.85) !important;
     }
 }
