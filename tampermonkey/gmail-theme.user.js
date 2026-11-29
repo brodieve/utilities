@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gmail theme
 // @namespace    https://github.com/brodieve/utilities
-// @version      1.3.1
+// @version      1.3.2
 // @description  CSS-only theme for Gmail cool blue-grey neutrals, blue accent, auto light/dark.
 // @author       Brodie
 // @homepageURL  https://github.com/brodieve/utilities
@@ -192,17 +192,17 @@ form[role="search"] svg, form[role="search"] svg path:not([fill="none"]) {
 }
 
 /* ---------- left nav ---------- */
-[role="navigation"], .aeN {
+[role="navigation"], :is(.aeN, .aBO) {
     background: transparent !important;
 }
-.aeN, .aeN * { color: var(--gt-text-2) !important; }
-[role="navigation"] a, .aeN .nU, .aeN .bsU { color: var(--gt-text-2) !important; }
-.aeN .TO:hover, .aeN .aim:hover .TO { background: var(--gt-hover) !important; }
-.aeN .TO.nZ, .aeN .ain .TO {
+:is(.aeN, .aBO), :is(.aeN, .aBO) * { color: var(--gt-text-2) !important; }
+[role="navigation"] a, :is(.aeN, .aBO) .nU, :is(.aeN, .aBO) .bsU { color: var(--gt-text-2) !important; }
+:is(.aeN, .aBO) .TO:hover, :is(.aeN, .aBO) .aim:hover .TO { background: var(--gt-hover) !important; }
+:is(.aeN, .aBO) .TO.nZ, :is(.aeN, .aBO) .ain .TO {
     background: var(--gt-selected) !important;
 }
-.aeN .TO.nZ .nU, .aeN .TO.nZ a, .aeN .TO.nZ .bsU,
-.aeN .ain .nU, .aeN .ain a, .aeN .ain .bsU {
+:is(.aeN, .aBO) .TO.nZ .nU, :is(.aeN, .aBO) .TO.nZ a, :is(.aeN, .aBO) .TO.nZ .bsU,
+:is(.aeN, .aBO) .ain .nU, :is(.aeN, .aBO) .ain a, :is(.aeN, .aBO) .ain .bsU {
     color: var(--gt-accent) !important;
     font-weight: 600 !important;
 }
@@ -422,13 +422,13 @@ tr.zA .T-KT.T-KT-Jp::before { color: var(--gt-accent) !important; }
    .T-KT is the star (list rows and message header); .T-KT-Jp is a starred
    star, which is already yellow and left alone. */
 :root[data-gt-mode="dark"] .asa, :root[data-gt-mode="dark"] .T-I-J3,
-:root[data-gt-mode="dark"] .aeN .qj, :root[data-gt-mode="dark"] .aio .qj,
+:root[data-gt-mode="dark"] :is(.aeN, .aBO) .qj, :root[data-gt-mode="dark"] .aio .qj,
 :root[data-gt-mode="dark"] .T-KT:not(.T-KT-Jp) {
     filter: invert(0.85) !important;
 }
 @media (prefers-color-scheme: dark) {
     :root:not([data-gt-mode="light"]) .asa, :root:not([data-gt-mode="light"]) .T-I-J3,
-    :root:not([data-gt-mode="light"]) .aeN .qj, :root:not([data-gt-mode="light"]) .aio .qj,
+    :root:not([data-gt-mode="light"]) :is(.aeN, .aBO) .qj, :root:not([data-gt-mode="light"]) .aio .qj,
     :root:not([data-gt-mode="light"]) .T-KT:not(.T-KT-Jp) {
         filter: invert(0.85) !important;
     }
