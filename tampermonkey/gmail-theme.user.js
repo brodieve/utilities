@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gmail theme
 // @namespace    https://github.com/brodieve/utilities
-// @version      1.3.0
+// @version      1.3.1
 // @description  CSS-only theme for Gmail cool blue-grey neutrals, blue accent, auto light/dark.
 // @author       Brodie
 // @homepageURL  https://github.com/brodieve/utilities
@@ -185,6 +185,11 @@ form[role="search"]:focus-within {
     box-shadow: 0 0 0 3px var(--gt-accent-soft) !important;
 }
 form[role="search"] input { color: var(--gt-text) !important; }
+form[role="search"] input::placeholder { color: var(--gt-muted) !important; }
+/* Search / filter icons are SVGs with a hard-coded grey fill. */
+form[role="search"] svg, form[role="search"] svg path:not([fill="none"]) {
+    fill: var(--gt-text-2) !important;
+}
 
 /* ---------- left nav ---------- */
 [role="navigation"], .aeN {
@@ -305,6 +310,34 @@ tr.zA .T-KT.T-KT-Jp::before { color: var(--gt-accent) !important; }
         :is(a, [role="link"]):not(.a3s *, [style*="color"])) {
         color: var(--gt-accent) !important;
     }
+}
+
+/* Dark mode, menus and popovers: same problem. The menu box gets our colours
+   (see "menus" below) but Gmail hard-codes #1f1f1f / #444746 on what's inside,
+   e.g. Quick settings (.IU), so lift every descendant without its own inline
+   colour. Then: section headings muted, text buttons (Customize, View all,
+   See all settings) accent, and the dark glyph icons (close, info) inverted. */
+:where(:root[data-gt-mode="dark"] :is([role="menu"], .IU) :not([style*="color"])) {
+    color: var(--gt-text) !important;
+}
+:root[data-gt-mode="dark"] .IU :is(.OG, .Q5 > div:first-child) { color: var(--gt-muted) !important; }
+:root[data-gt-mode="dark"] .IU :is(.OD, .Tj, a) { color: var(--gt-accent) !important; }
+:root[data-gt-mode="dark"] .IU .Tj { border-color: var(--gt-border) !important; background: transparent !important; }
+:root[data-gt-mode="dark"] .IU .Tj:hover, :root[data-gt-mode="dark"] .IU .OD:hover { background: var(--gt-accent-soft) !important; }
+:root[data-gt-mode="dark"] .IU :is(.OB, .SV) { filter: invert(0.85) !important; }
+:root[data-gt-mode="dark"] .IU :is(.Q3, .XP, .Q0) { border-color: var(--gt-border) !important; }
+:root[data-gt-mode="dark"] .IU input { accent-color: var(--gt-accent) !important; }
+@media (prefers-color-scheme: dark) {
+    :where(:root:not([data-gt-mode="light"]) :is([role="menu"], .IU) :not([style*="color"])) {
+        color: var(--gt-text) !important;
+    }
+    :root:not([data-gt-mode="light"]) .IU :is(.OG, .Q5 > div:first-child) { color: var(--gt-muted) !important; }
+    :root:not([data-gt-mode="light"]) .IU :is(.OD, .Tj, a) { color: var(--gt-accent) !important; }
+    :root:not([data-gt-mode="light"]) .IU .Tj { border-color: var(--gt-border) !important; background: transparent !important; }
+    :root:not([data-gt-mode="light"]) .IU .Tj:hover, :root:not([data-gt-mode="light"]) .IU .OD:hover { background: var(--gt-accent-soft) !important; }
+    :root:not([data-gt-mode="light"]) .IU :is(.OB, .SV) { filter: invert(0.85) !important; }
+    :root:not([data-gt-mode="light"]) .IU :is(.Q3, .XP, .Q0) { border-color: var(--gt-border) !important; }
+    :root:not([data-gt-mode="light"]) .IU input { accent-color: var(--gt-accent) !important; }
 }
 
 /* Email bodies are arbitrary sender HTML with hard-coded light-mode colours.
