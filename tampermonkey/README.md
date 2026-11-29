@@ -27,6 +27,12 @@ rest has two layers:
 
 Bump `@version` with every change, or Tampermonkey won't pick it up.
 
+The script also matches `https://docs.google.com/picker/*`. Gmail's To/Cc/Bcc
+"Select contacts" picker is a docs.google.com iframe that Gmail's styles can't
+reach. There the script injects only the palette and the Material 3 token
+mapping, and only when the picker was opened from Gmail (`document.referrer`).
+Gmail's own internal iframes are skipped, as `@noframes` did before.
+
 **Email bodies in dark mode:** inverted to dark by default (images are
 re-inverted so they look normal). Mail that is already dark-themed will come
 out light; if that bothers you, Tampermonkey menu → *Gmail theme: toggle dark /
@@ -44,6 +50,8 @@ text with contrast below 4.5:1, which is how "invisible text" bugs show up.
 2. Strip scripts and the old theme copy:
    `python3 -I tampermonkey/test/clean-snapshot.py saved.html tampermonkey/test/snapshots/page.html`
 3. `node tampermonkey/test/render.js tampermonkey/test/snapshots/page.html`
+   (add `--picker` for a saved contact-picker frame; it then gets the CSS the
+   script injects there)
 
 The page is loaded with JavaScript off and all network requests blocked
 except `*.gstatic.com` (Google's public icon CDN). **Saved pages contain your
