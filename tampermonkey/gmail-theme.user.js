@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gmail theme
 // @namespace    https://github.com/brodieve/utilities
-// @version      1.3.2
+// @version      1.3.3
 // @description  CSS-only theme for Gmail cool blue-grey neutrals, blue accent, auto light/dark.
 // @author       Brodie
 // @homepageURL  https://github.com/brodieve/utilities
@@ -432,6 +432,18 @@ tr.zA .T-KT.T-KT-Jp::before { color: var(--gt-accent) !important; }
     :root:not([data-gt-mode="light"]) .T-KT:not(.T-KT-Jp) {
         filter: invert(0.85) !important;
     }
+}
+
+/* Dropdown arrows ("to me ▾", More labels, toolbar menus) are a black PNG
+   painted as a background, so they can't be recoloured directly. Use the same
+   PNG as a mask over an accent fill: same shape and size, our colour. Clear
+   the icon-invert filter above, which would otherwise turn blue into orange. */
+.ajz, .G-asx {
+    background: var(--gt-accent) !important;
+    -webkit-mask: url("https://www.gstatic.com/images/icons/material/system_gm/2x/arrow_drop_down_black_20dp.png") center / 20px no-repeat !important;
+    mask: url("https://www.gstatic.com/images/icons/material/system_gm/2x/arrow_drop_down_black_20dp.png") center / 20px no-repeat !important;
+    filter: none !important;
+    opacity: 1 !important;
 }
 
 /* ---------- scrollbars ---------- */
