@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gmail theme
 // @namespace    https://github.com/brodieve/utilities
-// @version      1.3.3
+// @version      1.3.4
 // @description  CSS-only theme for Gmail cool blue-grey neutrals, blue accent, auto light/dark.
 // @author       Brodie
 // @homepageURL  https://github.com/brodieve/utilities
@@ -403,7 +403,9 @@ tr.zA .T-KT.T-KT-Jp::before { color: var(--gt-accent) !important; }
 .T-I.J-J5-Ji.hG { background: var(--gt-accent-hover) !important; } /* send options */
 
 /* ---------- menus, popovers, tooltips ---------- */
-[role="menu"], [role="listbox"], .J-M, .ajA, .aSs {
+/* Recipient pickers ([peoplekit-id]) use role=listbox for the input row and
+   the results list too; they get their own rules below, not the menu box. */
+[role="menu"], [role="listbox"]:not([peoplekit-id]), .J-M, .ajA, .aSs {
     background: var(--gt-raised) !important;
     color: var(--gt-text) !important;
     border: 1px solid var(--gt-border) !important;
@@ -413,6 +415,32 @@ tr.zA .T-KT.T-KT-Jp::before { color: var(--gt-accent) !important; }
     color: var(--gt-text) !important;
 }
 [role="menuitem"]:hover, [role="option"]:hover, .J-N-JT { background: var(--gt-hover) !important; }
+
+/* ---------- To / Cc / From recipient autocomplete ("peoplekit") ----------
+   Colours come from its own --pkw-* variables with white / grey fallbacks.
+   Map the text and container ones to the palette. --pkw-background is left
+   alone: the widget also uses it for hover and chip overlays, so the panel
+   and rows are painted directly instead. */
+html, body, [role="dialog"] {
+    --pkw-on-surface:               var(--gt-text) !important;
+    --pkw-on-surface-variant:       var(--gt-muted) !important;
+    --pkw-primary:                  var(--gt-accent) !important;
+    --pkw-surface-container:        var(--gt-raised) !important;
+    --pkw-surface-container-high:   var(--gt-raised) !important;
+}
+.afA, .agJ { background: var(--gt-raised) !important; }               /* results panel, rows */
+.agJ:hover, .agJ.bjE, .agJ[aria-selected="true"] {                    /* hover / keyboard focus */
+    background: var(--gt-hover) !important;
+}
+.aCJ, .aGb, .afx, .ahx { background: transparent !important; }        /* input row, list */
+.afA {
+    border: 1px solid var(--gt-border) !important;
+    border-radius: 10px !important;
+}
+.aL8 { color: var(--gt-text) !important; }                           /* contact name */
+.aXS { color: var(--gt-muted) !important; }                          /* contact address */
+input.agP { color: var(--gt-text) !important; background: transparent !important; }
+input.agP::placeholder, .aIa { color: var(--gt-muted) !important; }
 
 /* ---------- side panel (Calendar/Keep/Tasks rail) ---------- */
 .bAw, .brC-aT5-aOt-Jw, .bse-bvF-I { background: var(--gt-bg) !important; }
