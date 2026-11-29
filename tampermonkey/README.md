@@ -31,3 +31,21 @@ Bump `@version` with every change, or Tampermonkey won't pick it up.
 re-inverted so they look normal). Mail that is already dark-themed will come
 out light; if that bothers you, Tampermonkey menu → *Gmail theme: toggle dark /
 paper email bodies* puts bodies back on a light "paper" card, untouched.
+
+### Testing without logging in
+
+`test/render.js` renders a saved Gmail page with the theme applied and
+screenshots it in light, dark, and dark-with-paper-bodies. It also lists any
+text with contrast below 4.5:1, which is how "invisible text" bugs show up.
+
+1. In Gmail, open the state you want to test (a message, Quick settings, …)
+   and save it: Firefox *Save Page As → Web Page, complete*, or the
+   SingleFile extension. Turn the theme off first, or let step 2 strip it.
+2. Strip scripts and the old theme copy:
+   `python3 -I tampermonkey/test/clean-snapshot.py saved.html tampermonkey/test/snapshots/page.html`
+3. `node tampermonkey/test/render.js tampermonkey/test/snapshots/page.html`
+
+The page is loaded with JavaScript off and all network requests blocked
+except `*.gstatic.com` (Google's public icon CDN). **Saved pages contain your
+mail, names and addresses**, so `tampermonkey/test/snapshots/` is gitignored;
+use a test account where you can.
