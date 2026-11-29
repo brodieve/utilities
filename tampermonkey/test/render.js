@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 // Render a saved Gmail page with the theme applied, without logging in.
 //
-//   node tampermonkey/test/render.js <saved-gmail.html> [out-dir]
+//   node tampermonkey/test/render.js <saved-gmail.html> [out-dir] [--picker]
 //
 // The saved page should be stripped of <script>s first (see README). It is
 // loaded with JavaScript disabled and every request blocked except Google's
 // public static-asset CDN (*.gstatic.com, for icons), so nothing in the
-// snapshot runs or reaches Gmail. The theme's CSS is pulled out
-// of gmail-theme.user.js and injected, and one screenshot is taken per
-// mode: light, dark (dark bodies), dark (paper bodies).
+// snapshot runs or reaches Gmail. The theme's CSS is taken by running
+// gmail-theme.user.js with Tampermonkey stubbed (load-css.js) and injected,
+// and one screenshot is taken per mode: light, dark (dark bodies), dark
+// (paper bodies). --picker renders a saved "Select contacts" picker frame
+// with the CSS the script injects there instead.
 //
 // It also reports visible text anywhere on the page whose contrast against its
 // effective background is below 4.5:1, which is how the "invisible text"
@@ -18,14 +20,17 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 
-const [, , snapshot, outDir = 'gmail-theme-shots'] = process.argv;
+const args = process.argv.slice(2);
+const picker = args.includes('--picker');
+const [snapshot, outDir = 'gmail-theme-shots'] = args.filter((a) => a !== '--picker');
 if (!snapshot) {
-    console.error('usage: render.js <saved-gmail.html> [out-dir]');
+    console.error('usage: render.js <saved-gmail.html> [out-dir] [--picker]');
     process.exit(2);
 }
 
-const script = fs.readFileSync(path.join(__dirname, '..', 'gmail-theme.user.js'), 'utf8');
-const css = script.match(/const css = `([\s\S]*?)`;/)[1];
+const css = require('./load-css')(picker
+    ? { href: 'https://docs.google.com/picker/v2/home', referrer: 'https://mail.google.com/', framed: true }
+    : {});
 
 const MODES = [
     { name: 'light', mode: 'light', body: 'dark', scheme: 'light' },
@@ -88,7 +93,8 @@ function lowContrast() {
 
 (async () => {
     fs.mkdirSync(outDir, { recursive: true });
-    const browser = await chromium.launch();
+    // Chromium ignores HTTPS_PROXY; pass it explicitly where one is set.
+    const browser = await chromium.launch(process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {});
     let failed = false;
     for (const m of MODES) {
         const ctx = await browser.newContext({
@@ -98,9 +104,19 @@ function lowContrast() {
             deviceScaleFactor: 1,
         });
         const page = await ctx.newPage();
-        // Public icon/image CDN only (star, nav icons, logos); everything else blocked.
-        await page.route(/^(https?|wss?):/, (r) =>
-            /^https:\/\/([a-z0-9-]+\.)?gstatic\.com\//.test(r.request().url()) ? r.continue() : r.abort());
+        // Public icon/image CDN only (star, nav icons, logos); everything else
+        // blocked. gstatic only allows CORS from mail.google.com, and CSS masks
+        // (the recoloured arrows) are CORS fetches that would fail from file://,
+        // so fetch here and allow any origin.
+        await page.route(/^(https?|wss?):/, async (r) => {
+            if (!/^https:\/\/([a-z0-9-]+\.)?gstatic\.com\//.test(r.request().url())) return r.abort();
+            try {
+                const res = await r.fetch();
+                await r.fulfill({ response: res, headers: { ...res.headers(), 'access-control-allow-origin': '*' } });
+            } catch {
+                await r.abort();
+            }
+        });
         await page.goto('file://' + path.resolve(snapshot), { waitUntil: 'domcontentloaded', timeout: 60000 });
         await page.waitForLoadState('load', { timeout: 10000 }).catch(() => {});
         await page.evaluate(({ mode, body }) => {
@@ -114,6 +130,7 @@ function lowContrast() {
             st.textContent = text + '\n*, *::before, *::after { transition: none !important; animation: none !important; }';
             document.head.appendChild(st);
         }, css);
+        await page.waitForTimeout(2000); // let icons/masks load
         const file = path.join(outDir, `${m.name}.png`);
         await page.screenshot({ path: file });
         const low = await page.evaluate(lowContrast);
