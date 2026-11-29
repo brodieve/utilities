@@ -18,16 +18,8 @@
 // @grant        GM_registerMenuCommand
 // ==/UserScript==
 
-// SECURITY POLICY (enforced by scripts/check-userscripts.sh in CI)
-// This runs on mail.google.com, so whoever can push to main can read your mail.
-// Keep it style-only:
-//   - no @require, @resource or @connect; no network or eval APIs of any kind
-//   - grants limited to GM_addStyle, GM_getValue, GM_setValue, GM_registerMenuCommand
-//   - no url(), @import, image-set() or @font-face in the CSS: attribute
-//     selectors + url() can exfiltrate page content without any JavaScript
-//   - never read page content; only add a <style> and set one attribute on <html>
-// Using @grant (not `none`) runs the script in Tampermonkey's sandbox, isolated
-// from Gmail's page JavaScript, and GM_addStyle is not subject to the page CSP.
+// GM_addStyle (rather than a plain <style> with @grant none) gets past Gmail's
+// CSP; GM_getValue/GM_setValue/GM_registerMenuCommand back the light/dark menu.
 
 (function () {
     'use strict';
