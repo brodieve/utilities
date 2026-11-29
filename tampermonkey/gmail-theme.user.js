@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Gmail theme
 // @namespace    https://github.com/brodieve/utilities
-// @version      1.0.0
-// @description  CSS-only theme for Gmail in Claude's palette: warm neutrals, clay accent, auto light/dark.
+// @version      1.1.0
+// @description  CSS-only theme for Gmail cool blue-grey neutrals, blue accent, auto light/dark.
 // @author       Brodie
 // @homepageURL  https://github.com/brodieve/utilities
 // @supportURL   https://github.com/brodieve/utilities/issues
@@ -46,19 +46,19 @@
    Palette. Edit these and nothing else for most changes.
    ====================================================================== */
 :root {
-    --gt-bg:            #f5f4ee;
-    --gt-surface:       #faf9f5;
+    --gt-bg:            #f3f5f9;
+    --gt-surface:       #f9fafc;
     --gt-raised:        #ffffff;
-    --gt-hover:         #ecebe4;
-    --gt-selected:      #f3e3dc;
-    --gt-border:        #e3e1d8;
-    --gt-text:          #1f1e1d;
-    --gt-text-2:        #3d3d3a;
-    --gt-muted:         #73726c;
-    --gt-accent:        #c96442;
-    --gt-accent-hover:  #b5583a;
+    --gt-hover:         #e9edf3;
+    --gt-selected:      #dfe9fd;
+    --gt-border:        #dde2ea;
+    --gt-text:          #111827;
+    --gt-text-2:        #374151;
+    --gt-muted:         #6b7280;
+    --gt-accent:        #2563eb;
+    --gt-accent-hover:  #1d4ed8;
     --gt-on-accent:     #ffffff;
-    --gt-accent-soft:   rgba(201, 100, 66, 0.14);
+    --gt-accent-soft:   rgba(37, 99, 235, 0.12);
     --gt-paper:         #ffffff;
     --gt-radius:        12px;
 }
@@ -66,38 +66,38 @@
 /* Dark values: applied for mode=dark, and for mode=auto when the OS is dark. */
 :root[data-gt-mode="dark"] {
     color-scheme: dark;
-    --gt-bg:            #1f1e1d;
-    --gt-surface:       #262624;
-    --gt-raised:        #30302e;
-    --gt-hover:         #353532;
-    --gt-selected:      #3f2f28;
-    --gt-border:        #3d3d3a;
-    --gt-text:          #f5f4ee;
-    --gt-text-2:        #c9c5bb;
-    --gt-muted:         #8f8b81;
-    --gt-accent:        #d97757;
-    --gt-accent-hover:  #e0906f;
-    --gt-on-accent:     #1f1e1d;
-    --gt-accent-soft:   rgba(217, 119, 87, 0.20);
-    --gt-paper:         #faf9f5;
+    --gt-bg:            #0f1218;
+    --gt-surface:       #161a22;
+    --gt-raised:        #1d222c;
+    --gt-hover:         #252b37;
+    --gt-selected:      #1b2c4d;
+    --gt-border:        #2b3240;
+    --gt-text:          #f1f4f9;
+    --gt-text-2:        #c5cbd6;
+    --gt-muted:         #8a93a3;
+    --gt-accent:        #6aa3ff;
+    --gt-accent-hover:  #8db9ff;
+    --gt-on-accent:     #0b1220;
+    --gt-accent-soft:   rgba(106, 163, 255, 0.20);
+    --gt-paper:         #f8fafc;
 }
 @media (prefers-color-scheme: dark) {
     :root:not([data-gt-mode="light"]) {
         color-scheme: dark;
-        --gt-bg:            #1f1e1d;
-        --gt-surface:       #262624;
-        --gt-raised:        #30302e;
-        --gt-hover:         #353532;
-        --gt-selected:      #3f2f28;
-        --gt-border:        #3d3d3a;
-        --gt-text:          #f5f4ee;
-        --gt-text-2:        #c9c5bb;
-        --gt-muted:         #8f8b81;
-        --gt-accent:        #d97757;
-        --gt-accent-hover:  #e0906f;
-        --gt-on-accent:     #1f1e1d;
-        --gt-accent-soft:   rgba(217, 119, 87, 0.20);
-        --gt-paper:         #faf9f5;
+        --gt-bg:            #0f1218;
+        --gt-surface:       #161a22;
+        --gt-raised:        #1d222c;
+        --gt-hover:         #252b37;
+        --gt-selected:      #1b2c4d;
+        --gt-border:        #2b3240;
+        --gt-text:          #f1f4f9;
+        --gt-text-2:        #c5cbd6;
+        --gt-muted:         #8a93a3;
+        --gt-accent:        #6aa3ff;
+        --gt-accent-hover:  #8db9ff;
+        --gt-on-accent:     #0b1220;
+        --gt-accent-soft:   rgba(106, 163, 255, 0.20);
+        --gt-paper:         #f8fafc;
     }
 }
 
@@ -251,7 +251,7 @@ tr.zA .T-KT.T-KT-Jp::before { color: var(--gt-accent) !important; }
     border-radius: 10px !important;
     padding: 16px !important;
 }
-.a3s a { color: #a8492b !important; }
+.a3s a { color: #1d4ed8 !important; }
 
 /* Quick reply / reply box */
 .amn, .ip.adB, .ip.iq { background: transparent !important; }
