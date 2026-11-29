@@ -27,5 +27,7 @@ rest has two layers:
 
 Bump `@version` with every change, or Tampermonkey won't pick it up.
 
-Email bodies (`.a3s`) are deliberately kept on a light "paper" card in dark mode.
-Sender HTML hard-codes colours, and recolouring it makes a lot of mail unreadable.
+**Email bodies in dark mode:** inverted to dark by default (images are
+re-inverted so they look normal). Mail that is already dark-themed will come
+out light; if that bothers you, Tampermonkey menu → *Gmail theme: toggle dark /
+paper email bodies* puts bodies back on a light "paper" card, untouched.
