@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gmail theme
 // @namespace    https://github.com/brodieve/utilities
-// @version      1.4.1
+// @version      1.4.2
 // @description  CSS-only theme for Gmail cool blue-grey neutrals, blue accent, auto light/dark.
 // @author       Brodie
 // @homepageURL  https://github.com/brodieve/utilities
@@ -191,12 +191,30 @@ html, body {
 header[role="banner"], [role="banner"] {
     background: var(--gt-bg) !important;
 }
+/* When focused, Gmail grows this same form downward to hold the
+   suggestions and filter chips, so the radius has to suit a tall panel as
+   well as the one-line box (a pill radius turns the open panel into an
+   ellipse). */
 form[role="search"] {
     background: var(--gt-surface) !important;
     border: 1px solid var(--gt-border) !important;
-    border-radius: 999px !important;
+    border-radius: 24px !important;
     box-shadow: none !important;
 }
+/* The open panel's rows, spacers and chips are hard-coded #fff (.RZftce,
+   .aRp, .gssb_e, .gssb_m, ...). Clear them at zero specificity so the
+   form's colour shows through; suggestion hover ([role=option]:hover)
+   still wins. The input keeps its inline background. */
+:where(form[role="search"] :is(div, span, table, tbody, tr, td, button, [role="button"])
+    :not([style*="background"])) {
+    background-color: transparent !important;
+}
+/* Same for text: suggestions and chips use fixed dark greys. */
+:where(form[role="search"] :not(input, svg, svg *, [style*="color"])) {
+    color: var(--gt-text) !important;
+}
+form[role="search"] :is(.gssb_e, .RZftce, .aRp) { border-color: var(--gt-border) !important; }
+form[role="search"] .gssb_m { color: var(--gt-text) !important; }
 form[role="search"]:focus-within {
     background: var(--gt-raised) !important;
     border-color: var(--gt-accent) !important;
