@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gmail theme
 // @namespace    https://github.com/brodieve/utilities
-// @version      1.4.2
+// @version      1.5.0
 // @description  CSS-only theme for Gmail cool blue-grey neutrals, blue accent, auto light/dark.
 // @author       Brodie
 // @homepageURL  https://github.com/brodieve/utilities
@@ -11,26 +11,46 @@
 // @icon         https://ssl.gstatic.com/ui/v1/icons/mail/rfr/gmail.ico
 // @match        https://mail.google.com/*
 // @match        https://docs.google.com/picker/*
+// @match        https://ogs.google.com/u/*/widget/*
+// @match        https://chat.google.com/u/*/frame*
 // @run-at       document-start
 // @grant        GM_addStyle
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
+// @grant        GM_addValueChangeListener
 // ==/UserScript==
 
 // GM_addStyle (rather than a plain <style> with @grant none) gets past Gmail's
-// CSP; GM_getValue/GM_setValue/GM_registerMenuCommand back the light/dark menu.
+// CSP; GM_getValue/GM_setValue/GM_registerMenuCommand back the light/dark menu,
+// and GM_addValueChangeListener carries a mode change into the iframes below.
 
 (function () {
     'use strict';
 
-    // Gmail opens the To/Cc/Bcc "Select contacts" picker as a docs.google.com
-    // iframe, which Gmail's own styles can't reach, so the script also runs
-    // there. Everything else stays as before: Gmail's top-level page only (its
-    // internal frames are left alone), and only pickers that Gmail opened.
-    const isPicker = location.hostname === 'docs.google.com';
-    if (!isPicker && window.top !== window.self) return;
+    // Some of Gmail's popups are iframes from other Google origins, which
+    // Gmail's own styles can't reach, so the script also runs in them:
+    //   docs.google.com/picker  the To/Cc/Bcc "Select contacts" picker
+    //   ogs.google.com/widget   the apps launcher ("Your favorites") and account menu
+    //   chat.google.com/frame   the chat status menu ("Active" in the header)
+    // There it injects only the palette and the Material 3 token mapping, and
+    // only when Gmail opened the frame. Gmail's own internal frames are skipped,
+    // as @noframes did before.
+    const host = location.hostname;
+    const isPicker = host === 'docs.google.com';
+    const isChat = host === 'chat.google.com';
+    const isWidget = host === 'ogs.google.com' || isChat;
+    const isGmail = !isPicker && !isWidget;
+    if (isGmail && window.top !== window.self) return;
     if (isPicker && !/^https:\/\/mail\.google\.com\//.test(document.referrer)) return;
+    if (isWidget) {
+        // These frames say who embedded them in an origin= query parameter.
+        const origin = (location.search.match(/[?&]origin=([^&#]*)/) || [])[1];
+        if (!origin || decodeURIComponent(origin) !== 'https://mail.google.com') return;
+    }
+    // Gmail's full Chat view (pt= frames: roster, conversation pane) is a whole
+    // app this theme doesn't cover; tokens alone would leave it half themed.
+    if (isChat && /[?&]pt=/.test(location.search)) return;
 
     // ---------- settings (stored by Tampermonkey, not in Gmail's localStorage) ----------
     const MODES = ['auto', 'light', 'dark'];
@@ -52,13 +72,17 @@
         return !!root;
     };
 
-    if (!isPicker) GM_registerMenuCommand('Gmail theme: cycle auto / light / dark', () => {
+    // A change made from Gmail's menu also reaches iframes that are already open.
+    GM_addValueChangeListener('mode', (_k, _old, v) => { if (MODES.includes(v)) { mode = v; applyMode(); } });
+    GM_addValueChangeListener('body', (_k, _old, v) => { if (BODIES.includes(v)) { body = v; applyMode(); } });
+
+    if (isGmail) GM_registerMenuCommand('Gmail theme: cycle auto / light / dark', () => {
         mode = MODES[(MODES.indexOf(mode) + 1) % MODES.length];
         GM_setValue('mode', mode);
         applyMode();
     });
 
-    if (!isPicker) GM_registerMenuCommand('Gmail theme: toggle dark / paper email bodies', () => {
+    if (isGmail) GM_registerMenuCommand('Gmail theme: toggle dark / paper email bodies', () => {
         body = BODIES[(BODIES.indexOf(body) + 1) % BODIES.length];
         GM_setValue('body', body);
         applyMode();
@@ -160,7 +184,7 @@
    minified and churn; these token names are far more stable, so most of
    the UI follows the palette even when the selectors below go stale.
    ====================================================================== */
-html, body, [role="main"], [role="navigation"], [role="banner"], [role="dialog"] {${tokens}}
+html, body, [role="main"], [role="navigation"], [role="banner"], [role="dialog"], [role="alertdialog"] {${tokens}}
 
 /* ======================================================================
    Layer 2: direct styling. ARIA roles first (stable), then Gmail's
@@ -227,6 +251,39 @@ form[role="search"] svg, form[role="search"] svg path:not([fill="none"]) {
     fill: var(--gt-text-2) !important;
 }
 
+/* "Show search options" panel (.ZF-zT): fixed white panel, grey labels,
+   white inputs. Its Size / Date / Search dropdowns are [role=listbox]
+   buttons, which get the menu box below; set them a step back from the
+   panel with a smaller radius, so they read as fields, not open menus. */
+.ZF-zT {
+    background: var(--gt-raised) !important;
+    color: var(--gt-text) !important;
+    border: 1px solid var(--gt-border) !important;
+    border-radius: var(--gt-radius) !important;
+}
+.ZF-zT :is(.ZG, .ZG label) { color: var(--gt-text-2) !important; }
+.ZF-zT label.bs3 { color: var(--gt-text) !important; }
+.ZF-zT input:is(.ZH, .nr) {
+    background: transparent !important;
+    color: var(--gt-text) !important;
+    border-color: var(--gt-border) !important;
+}
+.ZF-zT .J-JN-M-I[role="listbox"] {
+    background: var(--gt-surface) !important;
+    border-radius: 6px !important;
+}
+.ZF-zT input[type="checkbox"] { accent-color: var(--gt-accent) !important; }
+
+/* Chat status chip ("Active"): hard-coded light grey pill and #1f1f1f
+   label. The menu it opens is a chat.google.com iframe (see top). */
+.lJradf {
+    background: var(--gt-surface) !important;
+    border: 1px solid var(--gt-border) !important;
+}
+.lJradf:hover, .lJradf[aria-expanded="true"] { background: var(--gt-hover) !important; }
+.lJradf .C2Qm1d { color: var(--gt-text) !important; }
+.lJradf svg { fill: var(--gt-text-2) !important; }
+
 /* ---------- left nav ---------- */
 [role="navigation"], :is(.aeN, .aBO) {
     background: transparent !important;
@@ -237,11 +294,16 @@ form[role="search"] svg, form[role="search"] svg path:not([fill="none"]) {
 :is(.aeN, .aBO) .TO.nZ, :is(.aeN, .aBO) .ain .TO {
     background: var(--gt-selected) !important;
 }
+/* accent-hover, not accent: in light mode plain accent on --gt-selected is
+   only 4.2:1. */
 :is(.aeN, .aBO) .TO.nZ .nU, :is(.aeN, .aBO) .TO.nZ a, :is(.aeN, .aBO) .TO.nZ .bsU,
 :is(.aeN, .aBO) .ain .nU, :is(.aeN, .aBO) .ain a, :is(.aeN, .aBO) .ain .bsU {
-    color: var(--gt-accent) !important;
+    color: var(--gt-accent-hover) !important;
     font-weight: 600 !important;
 }
+/* Unread count badge on the Mail rail icon: white on Gmail's red, not the
+   nav's grey (1.6:1 in light mode). */
+.XU.aH6 { color: #fff !important; }
 
 /* Compose button */
 .T-I.T-I-KE.L3, .z0 > .L3 {
@@ -293,6 +355,8 @@ tr.zA.x7, tr.zA.btb {                                         /* selected / focu
     background: var(--gt-selected) !important;
     box-shadow: inset 3px 0 0 var(--gt-accent) !important;
 }
+/* Muted text is under 4.5:1 on the selected blue; use the secondary text colour. */
+:is(tr.zA.x7, tr.zA.btb) :is(.y2, .Zt, .xW, .xW span) { color: var(--gt-text-2) !important; }
 tr.zA .yW, tr.zA .yW span { color: var(--gt-text-2) !important; }  /* sender */
 tr.zA .bog { color: var(--gt-text-2) !important; }                 /* subject */
 tr.zA .y2, tr.zA .Zt { color: var(--gt-muted) !important; }        /* snippet */
@@ -311,6 +375,14 @@ tr.zA .T-KT.T-KT-Jp::before { color: var(--gt-accent) !important; }
 .adn, .h7, .kv, .gs { background: transparent !important; }
 .kv:hover, .kQ:hover { background: var(--gt-hover) !important; }  /* collapsed msgs */
 .Bk .G3 { border-color: var(--gt-border) !important; }
+/* Label chips next to the subject (.hN) carry their colours as inline
+   --cv-colored-label-* variables. The style attribute has no literal
+   "background", so the container reset below would clear the chip; paint it
+   from the label's own colours. */
+.hN {
+    background-color: var(--cv-colored-label-bg-color) !important;
+    color: var(--cv-colored-label-text-color) !important;
+}
 
 /* Gmail paints white on a stack of nested containers in the main column and
    reading pane (.iY, .G3, .Bk, .h7, ...). Rather than chase each minified
@@ -425,6 +497,21 @@ tr.zA .T-KT.T-KT-Jp::before { color: var(--gt-accent) !important; }
 }
 .amn .ams:hover, .bkH:hover, .bkG:hover { background: var(--gt-hover) !important; }
 
+/* ---------- Material 3 dialogs (New label, ...) ----------
+   The surface reads var(--eNKeTe, surface-container-high), and some dialogs
+   pin --eNKeTe to #fff (.aPQh7c), which no token mapping reaches. */
+.uW2Fw-bHo { background-color: var(--gt-raised) !important; }
+/* Their filled button (Create, ...) is a fixed Google blue, and #f1f3f4 when
+   disabled. */
+.eV8l8d:not(:disabled) {
+    background-color: var(--gt-accent) !important;
+    --gm3-button-text-label-text-color: var(--gt-on-accent) !important;
+    --gm3-button-text-hover-label-text-color: var(--gt-on-accent) !important;
+    --gm3-button-text-focus-label-text-color: var(--gt-on-accent) !important;
+    --gm3-button-text-pressed-label-text-color: var(--gt-on-accent) !important;
+}
+.eV8l8d:disabled { background-color: var(--gt-hover) !important; }
+
 /* ---------- compose window ---------- */
 .nH.Hd, [role="dialog"] .aDh, .AD {
     background: var(--gt-raised) !important;
@@ -477,6 +564,70 @@ tr.zA .T-KT.T-KT-Jp::before { color: var(--gt-accent) !important; }
     color: var(--gt-text) !important;
 }
 [role="menuitem"]:hover, [role="option"]:hover, .J-N-JT { background: var(--gt-hover) !important; }
+/* Keyboard-focused item in the header menus (Help, ...) is a fixed #eee. */
+[role="menu"] [role="menuitem"]:focus, [role="menu"] .bk5 { background: var(--gt-hover) !important; }
+
+/* ---------- input tools (keyboard button beside the pager) ----------
+   An older widget family (.d-Na-*, dialog .d-Qs-*) with fixed whites and
+   greys: the dropdown, and its "Input Tools Settings" dialog. */
+ul.d-Na-JG-M {
+    background: var(--gt-raised) !important;
+    border: 1px solid var(--gt-border) !important;
+    border-radius: 10px !important;
+}
+ul.d-Na-JG-M .d-Na-N, ul.d-Na-JG-M .d-Na-N * { color: var(--gt-text) !important; }
+ul.d-Na-JG-M .d-Na-N-JW { background: var(--gt-hover) !important; }  /* highlighted */
+ul.d-Na-JG-M .d-Na-axR { border-color: var(--gt-border) !important; } /* separator */
+.d-Qs-Md {
+    background: var(--gt-raised) !important;
+    color: var(--gt-text) !important;
+    border: 1px solid var(--gt-border) !important;
+    border-radius: var(--gt-radius) !important;
+}
+:where(.d-Qs-Md :is(div, ul, li, span, h3):not(.d-Qs-aEu, .d-Qs-aEu *)) {
+    background-color: transparent !important;
+}
+:where(.d-Qs-Md :not(button, .d-Qs-aEu, .d-Qs-aEu *)) { color: var(--gt-text) !important; }
+.d-Qs-Md :is(.d-Qs-axQ-K7, .d-Qs-KO-K7) { color: var(--gt-text-2) !important; }  /* list headings */
+.d-Qs-Md [role="tree"], .d-Qs-Md .J-ayz-axC { border-color: var(--gt-border) !important; }
+.d-Qs-Md .d-Qs-aEu {                                                 /* ON / OFF switch */
+    background: var(--gt-surface) !important;
+    border-color: var(--gt-border) !important;
+    box-shadow: none !important;
+    color: var(--gt-text-2) !important;
+}
+.d-Qs-Md .d-Qs-aEu .d-Qs-Ko { color: var(--gt-text-2) !important; }
+.d-Qs-Md .d-Qs-aEu .d-Qs-Kp { background: var(--gt-accent) !important; color: var(--gt-on-accent) !important; }
+.d-Qs-Md .d-Qs-K1 {                                                  /* switch thumb */
+    background: var(--gt-hover) !important;
+    border-color: var(--gt-border) !important;
+}
+.d-Qs-Md .d-Qs-aLg {                                                 /* add / remove / reorder arrows */
+    background: var(--gt-surface) !important;
+    border-color: var(--gt-border) !important;
+}
+.d-Qs-Md [role="treeitem"]:hover, .d-Qs-Md .J-ayz-J8-Ka { background: var(--gt-hover) !important; }
+.d-Qs-Md button.d-Qs-aAL-JE {                                        /* OK */
+    background: var(--gt-accent) !important;
+    color: var(--gt-on-accent) !important;
+    border-color: var(--gt-accent) !important;
+}
+.d-Qs-Md button.d-Qs-at6-I:not(.d-Qs-aAL-JE) {                       /* Cancel */
+    background: var(--gt-surface) !important;
+    color: var(--gt-text) !important;
+    border-color: var(--gt-border) !important;
+}
+
+/* ---------- old-style notices ----------
+   "Missing message notifications?" card, bottom right (.bjd). */
+.bjd {
+    background: var(--gt-raised) !important;
+    color: var(--gt-text-2) !important;
+    border: 1px solid var(--gt-border) !important;
+}
+.bjd .bje { color: var(--gt-text) !important; }
+.bjd .by7 { color: var(--gt-accent) !important; }                       /* No thanks */
+.bjd .bi5 { background: var(--gt-accent) !important; color: var(--gt-on-accent) !important; } /* Learn more */
 
 /* ---------- To / Cc / From recipient autocomplete ("peoplekit") ----------
    Colours come from its own --pkw-* variables with white / grey fallbacks.
@@ -511,15 +662,21 @@ input.agP::placeholder, .aIa { color: var(--gt-muted) !important; }
 /* Gmail's monochrome icons are dark glyphs on light. In dark mode lift them.
    .T-KT is the star (list rows and message header); .T-KT-Jp is a starred
    star, which is already yellow and left alone. */
+/* .d-Na-J3 / .d-Na-hFsbo are the input-tools keyboard sprites and arrow;
+   .bjd .bja / .bjb the close button and bell on the notifications card. */
 :root[data-gt-mode="dark"] .asa, :root[data-gt-mode="dark"] .T-I-J3,
 :root[data-gt-mode="dark"] :is(.aeN, .aBO) .qj, :root[data-gt-mode="dark"] .aio .qj,
-:root[data-gt-mode="dark"] .T-KT:not(.T-KT-Jp) {
+:root[data-gt-mode="dark"] .T-KT:not(.T-KT-Jp),
+:root[data-gt-mode="dark"] :is(.d-Na-J3, .d-Na-hFsbo, .d-Qs-Jq-ax3, .d-Qs-Md .d-Na-JX-ax3),
+:root[data-gt-mode="dark"] .bjd :is(.bja, .bjb) {
     filter: invert(0.85) !important;
 }
 @media (prefers-color-scheme: dark) {
     :root:not([data-gt-mode="light"]) .asa, :root:not([data-gt-mode="light"]) .T-I-J3,
     :root:not([data-gt-mode="light"]) :is(.aeN, .aBO) .qj, :root:not([data-gt-mode="light"]) .aio .qj,
-    :root:not([data-gt-mode="light"]) .T-KT:not(.T-KT-Jp) {
+    :root:not([data-gt-mode="light"]) .T-KT:not(.T-KT-Jp),
+    :root:not([data-gt-mode="light"]) :is(.d-Na-J3, .d-Na-hFsbo, .d-Qs-Jq-ax3, .d-Qs-Md .d-Na-JX-ax3),
+    :root:not([data-gt-mode="light"]) .bjd :is(.bja, .bjb) {
         filter: invert(0.85) !important;
     }
 }
@@ -563,9 +720,46 @@ html, body { background: var(--gt-raised) !important; color: var(--gt-text) !imp
 * { scrollbar-color: var(--gt-border) transparent; }
 `;
 
+    // Apps launcher, account menu (ogs.google.com) and chat status menu
+    // (chat.google.com) are Material 3 too, so the token mapping does most of
+    // it. Their pages stay transparent: each draws its own rounded panel.
+    // Gmail reuses its spare chat frames for other Chat popups, so there only
+    // menus (and the element holding one) are themed.
+    const widgetScope = isChat
+        ? ':has(> [role="menu"]), [role="menu"], [role="menu"] *'
+        : 'html, body, body *';
+    const widgetCss = palette + `
+${widgetScope} {${tokens}
+    --gm3-sys-color-secondary:                 var(--gt-accent) !important;
+    --gm3-sys-color-on-surface-rgb:            var(--gt-text-rgb) !important;
+    --gm3-sys-color-on-background-rgb:         var(--gt-text-rgb) !important;
+    /* Each is one raised panel; tiles and rows inside it are a step up. */
+    --gm3-sys-color-background:                var(--gt-raised) !important;
+    --gm3-sys-color-surface:                   var(--gt-raised) !important;
+    --gm3-sys-color-surface-container:         var(--gt-raised) !important;
+    --gm3-sys-color-surface-container-low:     var(--gt-raised) !important;
+    --gm3-sys-color-surface-container-high:    var(--gt-hover) !important;
+    --gm3-sys-color-surface-container-highest: var(--gt-hover) !important;
+}
+* { scrollbar-color: var(--gt-border) transparent; }
+[role="menu"] [role="separator"] {
+    background-color: var(--gt-border) !important;
+    border-color: var(--gt-border) !important;
+}
+
+/* Account menu: cards and rows are fixed #fff, its links #303030, the
+   avatar-side icon circles fixed light, and the button a fixed Google blue. */
+.Agku8b { background-color: var(--gt-raised) !important; }
+a.Agku8b:hover, a.Agku8b:focus-visible { background-color: var(--gt-hover) !important; }
+:is(.scjzPc, .Ygp3tc, .Z6NXed) { color: var(--gt-text-2) !important; }
+svg.NMm5M { background-color: var(--gt-hover) !important; fill: var(--gt-text-2) !important; color: var(--gt-text-2) !important; }
+.k5Ptlb.O52YZb { background-color: var(--gt-accent) !important; }
+.k5Ptlb.O52YZb, .k5Ptlb.O52YZb * { color: var(--gt-on-accent) !important; }
+`;
+
     // GM_addStyle is fine at document-start: Tampermonkey queues the sheet until
     // the document has somewhere to put it.
-    GM_addStyle(isPicker ? pickerCss : css);
+    GM_addStyle(isPicker ? pickerCss : isWidget ? widgetCss : css);
 
     // <html> may not exist yet at document-start; set the mode attribute as soon as it does.
     if (!applyMode()) {

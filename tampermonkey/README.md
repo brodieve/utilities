@@ -27,11 +27,22 @@ rest has two layers:
 
 Bump `@version` with every change, or Tampermonkey won't pick it up.
 
-The script also matches `https://docs.google.com/picker/*`. Gmail's To/Cc/Bcc
-"Select contacts" picker is a docs.google.com iframe that Gmail's styles can't
-reach. There the script injects only the palette and the Material 3 token
-mapping, and only when the picker was opened from Gmail (`document.referrer`).
-Gmail's own internal iframes are skipped, as `@noframes` did before.
+The script also matches a few iframes from other Google origins, which Gmail's
+styles can't reach:
+
+| iframe | What it is | Only when |
+|---|---|---|
+| `docs.google.com/picker/*` | To/Cc/Bcc "Select contacts" picker | `document.referrer` is Gmail |
+| `ogs.google.com/u/*/widget/*` | Apps launcher ("Your favorites"), account menu | `origin=https://mail.google.com` in the URL |
+| `chat.google.com/u/*/frame*` | Chat status menu ("Active" in the header) | as above, and not a `pt=` frame |
+
+There the script injects only the palette, the Material 3 token mapping and a
+few fixed-colour overrides. In chat frames only menus are themed: Gmail's
+full Chat view (`pt=` frames) is a whole app the theme doesn't cover, and
+Gmail reuses the spare chat frames for other popups. Gmail's own internal
+iframes are skipped, as `@noframes` did before. Mode changes from the
+Tampermonkey menu reach already-open iframes through
+`GM_addValueChangeListener`.
 
 **Email bodies in dark mode:** inverted to dark by default (images are
 re-inverted so they look normal). Mail that is already dark-themed will come
