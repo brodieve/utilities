@@ -24,6 +24,7 @@ module.exports = function loadCss({ href = 'https://mail.google.com/mail/u/0/', 
         GM_getValue: (_k, d) => d,
         GM_setValue: () => {},
         GM_registerMenuCommand: () => {},
+        GM_addValueChangeListener: () => {},
     };
     vm.runInNewContext(fs.readFileSync(SCRIPT, 'utf8'), sandbox, { filename: SCRIPT });
     return sheets.join('\n');
